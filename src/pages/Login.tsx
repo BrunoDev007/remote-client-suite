@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Eye, EyeOff, Monitor, ArrowRight, KeyRound, UserPlus } from "lucide-react"
+import { Eye, EyeOff, Monitor, ArrowRight, KeyRound } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useAuth } from "@/contexts/AuthContext"
-import { useToast } from "@/hooks/use-toast"
 
 function sanitizeNext(next: string | null): string {
   if (!next) return "/"
@@ -22,14 +21,12 @@ export default function Login() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    name: "",
-    recoveryData: ""
+    name: ""
   })
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = sanitizeNext(params.get("next"))
-  const { signIn, signUp, user } = useAuth()
-  const { toast } = useToast()
+  const { signIn, user, resetPassword } = useAuth()
 
   useEffect(() => {
     if (user) {
@@ -50,31 +47,12 @@ export default function Login() {
     setIsLoading(false)
   }
 
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
-    
-    const { error } = await signUp(formData.email, formData.password, formData.name)
-    
-    if (!error) {
-      navigate(next)
-    }
-    
-    setIsLoading(false)
-  }
-
   const handleRecovery = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-    
-    setTimeout(() => {
-      setIsLoading(false)
-      toast({
-        title: "Recuperação enviada!",
-        description: "Instruções foram enviadas para seu e-mail.",
-      })
-      setFormData({ ...formData, recoveryData: "" })
-    }, 1500)
+    const { error } = await resetPassword(formData.email)
+    if (!error) setFormData({ email: formData.email, password: "", name: "" })
+    setIsLoading(false)
   }
 
   return (
@@ -156,12 +134,13 @@ export default function Login() {
               <TabsContent value="recovery">
                 <form onSubmit={handleRecovery} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="recoveryData">CPF, Telefone ou Nome de Usuário</Label>
+                    <Label htmlFor="recoveryData">E-mail cadastrado</Label>
                     <Input
                       id="recoveryData"
-                      placeholder="Digite seu CPF, telefone ou usuário"
-                      value={formData.recoveryData}
-                      onChange={(e) => setFormData({ ...formData, recoveryData: e.target.value })}
+                      type="email"
+                      placeholder="seu@email.com"
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       className="h-11"
                       required
                     />

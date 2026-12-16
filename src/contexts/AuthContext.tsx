@@ -8,6 +8,7 @@ interface AuthContextType {
   session: Session | null
   signUp: (email: string, password: string, name: string) => Promise<{ error: any }>
   signIn: (email: string, password: string) => Promise<{ error: any }>
+  resetPassword: (email: string) => Promise<{ error: any }>
   signOut: () => Promise<void>
   loading: boolean
 }
@@ -19,6 +20,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
   const { toast } = useToast()
+
+  const normalizeEmail = (email: string) => email.trim().toLowerCase()
+
+  const getAuthErrorMessage = (error: any) => {
+    const message = error?.message || "Não foi possível concluir a operação."
+
+    if (message.toLowerCase().includes("invalid login credentials")) {
+      return "E-mail ou senha incorretos. Confira os dados e tente novamente."
+    }
+    if (message.toLowerCase().includes("email not confirmed")) {
+      return "Confirme seu e-mail antes de entrar. Verifique também a caixa de spam."
+    }
+    if (message.toLowerCase().includes("too many requests")) {
+      return "Muitas tentativas. Aguarde alguns minutos e tente novamente."
+    }
+
+    return message
+  }
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -45,7 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const redirectUrl = `${window.location.origin}/`
       
       const { error } = await supabase.auth.signUp({
-        email,
+        email: normalizeEmail(email),
         password,
         options: {
           emailRedirectTo: redirectUrl,
@@ -59,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         toast({
           variant: "destructive",
           title: "Erro no cadastro",
-          description: error.message,
+          description: getAuthErrorMessage(error),
         })
       } else {
         toast({
@@ -70,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return { error }
     } catch (error: any) {
-      const errorMsg = error.message || "Erro inesperado"
+      const errorMsg = getAuthErrorMessage(error)
       toast({
         variant: "destructive",
         title: "Erro no cadastro",
@@ -83,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = async (email: string, password: string) => {
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email,
+        email: normalizeEmail(email),
         password
       })
 
@@ -91,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         toast({
           variant: "destructive",
           title: "Erro no login",
-          description: error.message,
+          description: getAuthErrorMessage(error),
         })
       } else {
         toast({
@@ -102,10 +121,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       return { error }
     } catch (error: any) {
-      const errorMsg = error.message || "Erro inesperado"
+      const errorMsg = getAuthErrorMessage(error)
       toast({
         variant: "destructive",
         title: "Erro no login",
+        description: errorMsg,
+      })
+      return { error }
+    }
+  }
+
+  const resetPassword = async (email: string) => {
+    try {
+      const redirectTo = `${window.location.origin}/login`
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
+        redirectTo,
+      })
+
+      if (error) {
+        toast({
+          variant: "destructive",
+          title: "Erro na recuperação",
+          description: getAuthErrorMessage(error),
+        })
+      } else {
+        toast({
+          title: "E-mail enviado!",
+          description: "Confira sua caixa de entrada e a pasta de spam para redefinir a senha.",
+        })
+      }
+
+      return { error }
+    } catch (error: any) {
+      const errorMsg = getAuthErrorMessage(error)
+      toast({
+        variant: "destructive",
+        title: "Erro na recuperação",
         description: errorMsg,
       })
       return { error }
@@ -133,6 +184,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     signUp,
     signIn,
+    resetPassword,
     signOut,
     loading
   }
