@@ -25,14 +25,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const getAuthErrorMessage = (error: any) => {
     const message = error?.message || "Não foi possível concluir a operação."
+    const normalizedMessage = message.toLowerCase()
 
-    if (message.toLowerCase().includes("invalid login credentials")) {
+    if (normalizedMessage.includes("failed to fetch") || normalizedMessage.includes("networkerror")) {
+      return "Não foi possível conectar ao servidor de login. Verifique a conexão ou tente novamente mais tarde."
+    }
+
+    if (normalizedMessage.includes("invalid login credentials")) {
       return "E-mail ou senha incorretos. Confira os dados e tente novamente."
     }
-    if (message.toLowerCase().includes("email not confirmed")) {
+    if (normalizedMessage.includes("email not confirmed")) {
       return "Confirme seu e-mail antes de entrar. Verifique também a caixa de spam."
     }
-    if (message.toLowerCase().includes("too many requests")) {
+    if (normalizedMessage.includes("too many requests")) {
       return "Muitas tentativas. Aguarde alguns minutos e tente novamente."
     }
 
